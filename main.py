@@ -3,8 +3,16 @@ import time
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from undetected_chromedriver import ChromeOptions
+
 import undetected_chromedriver as uc
 
+import random
+
+import proxyscrape
+def rotate_proxy():
+    proxy = proxyscrape.proxy
+    return random.choice(proxy)
 # upwork-scraper.dwg
 # The link to scrape
 # The number of repeated time if use
@@ -90,6 +98,15 @@ def checking_request_vs_proposal():
                 print(f"\nHeree {count}\n")
 
 
+def check_connect_sub(url):
+    global  driver
+    driver.get(url)
+    time.sleep(10)
+    try:
+        error = driver.find_element(By.ID, "main-frame-error")
+        return True
+    except Exception as e:
+        return False
 
 if __name__ == '__main__':
     # the thread running the playsound get the whole process make the time.sleep() can not reach -> work around: use a small mp3 file.
@@ -101,7 +118,23 @@ if __name__ == '__main__':
     # "web scraping" OR "data mining" OR "data extraction" OR "data scraping" OR "python" AND "Automation"
 
     url = args.url
-    driver = uc.Chrome(headless=True)
+    options = ChromeOptions()
+
+    # do -- while structure
+    proxy = rotate_proxy()
+    options.add_argument('--proxy-server={}'.format(proxy))
+    driver = uc.Chrome(options)
+    while(check_connect_sub(url)):
+        driver.quit()
+        proxy = rotate_proxy()
+        options = ChromeOptions()
+        options.add_argument('--proxy-server={}'.format(proxy))
+        driver = uc.Chrome(options)
+        driver.get(url)
+        # if driver.title
+
+    # time.sleep(60)
+    print(proxy)
     driver.get(url)
     try:
         # Why the schedule package can not work ?
