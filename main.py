@@ -101,7 +101,7 @@ if __name__ == '__main__':
     # "web scraping" OR "data mining" OR "data extraction" OR "data scraping" OR "python" AND "Automation"
 
     url = args.url
-    driver = uc.Chrome()
+    driver = uc.Chrome(headless=True)
     driver.get(url)
     try:
         # Why the schedule package can not work ?
