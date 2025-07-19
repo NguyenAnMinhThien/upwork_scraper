@@ -1,18 +1,15 @@
+import datetime
+import json
 import subprocess
+import pandas
 import time
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from undetected_chromedriver import ChromeOptions
-
+import play_sound
 import undetected_chromedriver as uc
 
-import random
-
-import proxyscrape
-def rotate_proxy():
-    proxy = proxyscrape.proxy
-    return random.choice(proxy)
 # upwork-scraper.dwg
 # The link to scrape
 # The number of repeated time if use
@@ -21,32 +18,41 @@ def rotate_proxy():
 # uusage: python main.py http
 def refresh_page():
     global driver
+    mydata = ['','','','']
     driver.refresh()
     # driver.get(url)
-    WebDriverWait(driver, 60).until(EC.presence_of_element_located((By.CLASS_NAME, "job-tile-title")))
+    try:
+        time.sleep(100)
+        WebDriverWait(driver, 20).until(EC.presence_of_element_located((By.CLASS_NAME, "job-tile-title")))
 
-    Header = driver.find_element(By.CLASS_NAME, "job-tile-title")
-    Content = driver.find_element(By.CLASS_NAME, "text-body-sm")
-    Token = driver.find_element(By.CLASS_NAME, "air3-token-container")
-    # Token = driver.find_elements(By.CLASS_NAME, "air3-token-container")
-    # Token_list = [mytoken.text for mytoken in Token]
-    # token_text = ""
-    # for data in Token_list:
-    #     token_text = token_text + data
-    Token_text = ""
-    # Token_text = str.join()
-    for hehe in Token.text.split("\n"):
-        Token_text = Token_text + hehe
-    # mydata = list()
-    # for i in range(Header.__len__()):
-    # mydata.append([Header[i],Content[i],Token[i]])
-    # Only catch the first element that is newest.
-    mydata = [Header.text,Content.text,Token_text]
+        Header = driver.find_element(By.CLASS_NAME, "job-tile-title")
+        Content = driver.find_element(By.CLASS_NAME, "text-body-sm")
+        Token = driver.find_element(By.CLASS_NAME, "air3-token-container")
+        sub_url = Header.find_element(By.TAG_NAME, 'a').get_attribute('href')
+
+        # Token = driver.find_elements(By.CLASS_NAME, "air3-token-container")
+        # Token_list = [mytoken.text for mytoken in Token]
+        # token_text = ""
+        # for data in Token_list:
+        #     token_text = token_text + data
+        Token_text = ""
+        # Token_text = str.join()
+        for hehe in Token.text.split("\n"):
+            Token_text = Token_text + hehe
+        # mydata = list()
+        # for i in range(Header.__len__()):
+        # mydata.append([Header[i],Content[i],Token[i]])
+        # Only catch the first element that is newest.
+        mydata = [Header.text,Content.text,Token_text, sub_url, datetime.datetime.now().__str__()]
+
+    except Exception as e:
+        time.sleep(60)
+        pass
     return mydata
 
-def check_key_word(text):
+def check_key_word(text,upwork_key):
     import re
-    with open("upwork_key.txt","r") as file:
+    with open(upwork_key,"r") as file:
         lines = file.readlines()
         lines = [line.strip() for line in lines if line != ""]
         true_list = [re.search(line, text) != None for line in lines ]
@@ -54,20 +60,24 @@ def check_key_word(text):
 
 
 
-def checking_request_vs_proposal():
+def checking_request_vs_proposal(upwork_key):
     global driver
     global cache
     global count
+    global dataframe
     # just call above at once, the call the refresh , put these function in a sub_def
     # when run this script automation, it will raise the web driver everytime, how I can work with the current task ?
     #         if content exit or not exit, print the notification
     # os.walk , print the current extracted data into a local file, or store in an list of list, to compare with the later, it there is any not  _> run at remote server, so, no use , where we can find Chromedriver at remote ?
     #     eachtime refresh page, get the newest element from, just capture the first element of that .
     mydata = refresh_page()
+    # If the website encounters the Cloudflare, will return empty list, don't doanything and waitfor the next time refresh.
+    if mydata == ['','','','']:
+        return
     # print(mydata)
     for sub_content in mydata:
         # Match our proposal
-        if check_key_word(str(sub_content).lower()):
+        if check_key_word(str(sub_content).lower(),upwork_key):
             if cache == []:
                 # print(f"{sub_content}")
                 # play_sound.play_sound("note.mp3")
@@ -78,7 +88,8 @@ def checking_request_vs_proposal():
                 # else:
                 #     break
                 # cache is used to store all the header name, not the sublist like mydata, cache will not be a single variable because it is used to store for other URLs. cache[0] is for the url[0], cache [1] is for url[1] ,..
-                print(f"Is appending to empty list: {mydata[0]}")
+                print(f' \n Attention Attention: \n {datetime.datetime.now()}')
+                print(mydata[0] + "\n" + mydata[1])
                 cache.append(mydata[0])
                 # break to make sure there is no more data is append in the same request
                 break
@@ -87,64 +98,107 @@ def checking_request_vs_proposal():
                 #     play_sound.play_sound("note.mp3")
                 # else:
                 # By default, we run with phone_calls.py
-                subprocess.run("python phone_calls.py", shell = True)
+
+                # Alert when the proposal require VietNam people
+
+                driver.switch_to.new_window('tab')
+                driver.get(mydata[3])
+                # sections = driver.find_elements(By.CLASS_NAME, "air3-card-sections")
+                # for section in sections:
+                #     if "VIETNAM" in section.text.upper():
+                #         print(f"URGENT: {mydata[3]}")
+                #         mydata[4] = "Urgent"
+                #         subprocess.run("python phone_calls.py", shell=True)
+
+                invite_sents = driver.find_elements(By.XPATH,
+                                                    '//section[@class="air3-card-section air3-grid-container"]')
+                post_status_2 = driver.find_elements(By.XPATH, '//*[contains(@data-qa,"client-job-posting-stats")]')
+                try:
+                    invite_sent_y_n = invite_sents[0].text.split("\n")[
+                    invite_sents[0].text.split("\n").index("Invites sent:") + 1]
+                    cal = post_status_2[0].text.split("\n")
+                    jobs_posted = int(cal[0].split()[0])
+                    rate = int(cal[1].split()[0].rstrip('%')) / 100
+                except Exception as e:
+                    driver.close()
+                    driver.switch_to.window(driver.window_handles[0])
+                    # heree should pass or return -> return
+                    return
+                if int(invite_sent_y_n) < 3 and round(jobs_posted * rate) > 5:
+                    # Only play sound to notify if the proposal is in demand
+                    print("\n\n",f"invite sent {invite_sent_y_n}, jobs on Upwork {round(jobs_posted*rate)}","\n\n")
+                    print("This job implies the condition: invite_sent < 3 and jobs_posted > 5")
+                    play_sound.play_sound("note.mp3")
+                    print(f' \n Attention Attention: \n {datetime.datetime.now()}')
+                    print(mydata[0] + "\n" + mydata[1])
+                    cache[0] = mydata[0]
+                #  Return back again the old window
+                driver.close()
+                driver.switch_to.window(driver.window_handles[0])
+                pandas.DataFrame(data=mydata).to_csv(path_or_buf="output.csv",mode='a', index=False)
+                # subprocess.run("python phone_calls.py", shell = True)
 
             #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
-                print(f"Is replace the latest requirement to current {mydata[0]}")
-                cache[0] = mydata[0]
                 break
             else:
                 count = count + 1
-                print(f"\nHeree {count}\n")
 
-
-def check_connect_sub(url):
-    global  driver
-    driver.get(url)
-    time.sleep(10)
-    try:
-        error = driver.find_element(By.ID, "main-frame-error")
-        return True
-    except Exception as e:
-        return False
+def login(driver,username,password):
+    user = driver.find_element(By.ID,'login_username')
+    user.send_keys(username)
+    driver.find_element(By.ID,"login_password_continue").click()
+    time.sleep(2)
+    driver.find_element(By.ID, 'login_password').send_keys(password)
+    driver.find_element(By.ID,"login_control_continue").click()
+    time.sleep(2)
 
 if __name__ == '__main__':
+
+    # store the current cookies for reuse later
+    # import json
+    #
+    # with open('credential_0515.json', 'w') as outfile:
+    #     json.dump(driver.get_cookies(), outfile)
+
     # the thread running the playsound get the whole process make the time.sleep() can not reach -> work around: use a small mp3 file.
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("-url")
+    parser.add_argument("-key")
     args = parser.parse_args()
-
+    # currently, the script only capture the newest job post, because the upwork_key is the same with key in upwork browser.
     # "web scraping" OR "data mining" OR "data extraction" OR "data scraping" OR "python" AND "Automation"
 
     url = args.url
-    options = ChromeOptions()
-
-    # do -- while structure
-    proxy = rotate_proxy()
-    options.add_argument('--proxy-server={}'.format(proxy))
-    driver = uc.Chrome(options)
-    while(check_connect_sub(url)):
-        driver.quit()
-        proxy = rotate_proxy()
-        options = ChromeOptions()
-        options.add_argument('--proxy-server={}'.format(proxy))
-        driver = uc.Chrome(options)
-        driver.get(url)
-        # if driver.title
-
-    # time.sleep(60)
-    print(proxy)
+    upwork_key = args.key
+    # options = ChromeOptions()
+    # options.add_argument('--incognito')
+    # driver = uc.Chrome(options)
+    driver = uc.Chrome()
     driver.get(url)
+
+    # using cookies from previous save
+    with open('credential_0520.json', 'r') as infile:
+        cookies = json.load(infile)
+    for cookie in cookies:
+        if 'sameSite' in cookie:
+            if cookie['sameSite'] == 'Unspecified' :
+                cookie['sameSite'] = 'Strict'
+        driver.add_cookie(cookie)
+
     try:
         # Why the schedule package can not work ?
         # schedule.every(60).seconds.do(checking_request_vs_proposal,url)
         cache = list()
         count = 0
+        time.sleep(10)
+        login(driver, "nguyenanminhthien97@gmail.com", "minhthien97")
         while (1):
-            checking_request_vs_proposal()
-            time.sleep(60)
+            time.sleep(10)
+            checking_request_vs_proposal(upwork_key)
+            # Have sleep inside driver.refresh ready
+            # time.sleep(60)
     except KeyboardInterrupt:
         driver.quit()
         pass
-
+# driver.get_cookies()
