@@ -1,0 +1,243 @@
+apify purpose: to have 6-10 monthly users and have a passive income.
+
+
+----------
+not let consume muchtime with the project when the dealing are still in beginning and the client is not fair play base on their history (upwork_005_topmovie: watch up to 20 website/ upwork_005_vfs: illegal/ upwork_005_Qilifestore: interview and submit documents/ upwork_004: odd api/ upwork_006_real estate: research about properties and scrape realestate.com.au/ many other submit proposals and small interviews) -> these people have so much choices and don't believe into the cooperators- freelancer.
+why I can't work with cheaper cost for many clients ? show for them the true cost on market and express the attitude honestly, work for belief and not focus to money ?
+this is an interactive process between you and client, so, let them supicious and solve it by your warm heart (upwork 004 when the server gets error but you still not solve)
+on one time, somewhere, the client will doubt about your potential when you're so new on working on Upwork and when you give them a cheap price compare with other competitors. It forms a cycle of Tao.
+// sometime I denote the respect, sometime will showup the ignore, that up/down in emotion is a cycle with nivarian. The up should be first when make proposal, the down later.
+
+careful about your hope when encounter many invitations.
+work with cheap cost for learning !
+I only get paid after successfully finished the job !
+if the future you encounter 1 day electrical cutoff, then decrease the working hours to increase days of release, this will be a workaround solution in time still lack of electrical machine.
+invite sent: 0 or sent but unanswer
+may be don't limit number of freelancers
+this client has hired much more than 5, not No hire -> because these people will choose the high rate
+if put the limit of proposal, then 0 - 15, higher tell this client desire a skilled person
+don't ask too much info at beginning, do by script so if they are not correct we will fix that issue later or find a way to demo to get the result first (in case fail can fix manualy), then will do all at once.
+first , follow the requirement of client and show a demo, later, decide by your thinking to show it is not corrected (in the programming view)
+have tried a small stragey on a project Digital Pigeon to Google Drive| cost | title | bid range and focus to the lowest cost| bid cost| new client| hide earning| proposal inheritance from upwork_003
+fixed price: in this market, there are many people competitive, so, the client often choose one who have expierence and most money earn. This is opposited with hourly rate, when the client will choose the people with low cost as much, the type of these client have hired much, so, they believe in the Upwork environtment when there are many professional freelancers.
+of course, on this platform, there are many 'chances', but if it actually is chance or not need to think again, in this large world.
+can work on script release, but it needs to sastify the beginning condition: after excute a number of test url/ patterns, if success, you can release to customer.
+
+when telling about bug/ deadline/ to make the client accept with that mistake, should include a correspondence reason, not make that statement independtly, it will make the job rate is low.
+
+can focus to VietNamese client: the bad habit is also the good benefict
+you can ping me or any webscraper with basic skill to fix that, I will give you a clear documentation to troubleshoot in that case.
+consider applying for company find their resources on upwork. they find a large amount of freelancer and there are workflow, put the pressure aabout money and time like an organization in real.
+Consider not using words:'only get paid if sastify' ! -> should use:Demo before getting your offer: I will get your offer after demo 10 list/100 list e.x
+some projects are small cost, just work for helping other.
+some other need to do to get much money. So, depend on circumstance/ the client, will give the offer that matches with them and correct with heart.
+
+search job stragey:
+every day submit 1-2 jobs that you're interested in most.
+--
+heree
+Hi there,
+With your requirements, I understand you have some newsletters on Substacks and an account. You need a person can scrape these data (total >200 newsletters) and store to word format or markdown.
+I 've seen your requirement has matched with my porfolio - 1 for using Word document - 1 for scrape data from a website, so I hope I can help you with this task.
+Thanks.
+
+heree
+Hi friend,
+Follow your requirement, you need to scrape the real estate data, about the code I have in mind , but I still have some questions about the kind of data you want to collect:
+- The size, price and location.
+- Estate, neigborhood location.
+- Properties like construction type, year built.
+Is there anything else out of the above list? Please don't hesitate to let me know more.
+Thanks.
+
+This is similar job:
+Time estimate maximum:
+How the work will do: 
+a question for
+
+data extraction data mining: not effect when apply Advanced search
+
+Hi,
+heree
+I have do some similar jobs, let me help you immediately. Time release : in only 2 hours, not more.
+I have scraped demo multiple websites like : 
+https://olr.gdc-uk.org/SearchRegister/SearchResult?RegistrationNumber=79801
+https://macdl.com/find-a-lawyer/
+https://stackoverflow.com/
+
+My portfolio project uses URLs above and scrape the information related from, so with you, I just replace the URL and edit some CSS selectors to get the corrected info. Later, I will delivery it the result Excel file, sir.
+The structure of release output will be like this, equivalent to above websites:
+https://github.com/NguyenAnMinhThien/find-dental
+https://github.com/NguyenAnMinhThien/Find-lawyer
+https://github.com/NguyenAnMinhThien/stackoverflow-scraper
+
+Hope to discuss more with you, sir.
+
+somejob have hire someone but the job is not closed automatically when job finish
+the connect will no need to use to boost if that position is empty already -> know what are the position you are.
+
+I'm also as a web developer, so you can visit my personal blog website at :
+..
+Hi everyone, I has been a hardware engineer, now I've worked as a freelance developer. I create this blog to share my knowledge not only in the hardware design subject but also in my developer path. Hope it will give  you more 
+
+---		  
+The parts I highlighted are additional requirement generated when we disscus ?
+The cost I just added is not too much, but I think it is necessary. Do you have any idea about the cos
+I will send you the script first, to demo running on main part before we got into this deal
+
+
+
+Market
+Give proposal” with my expierence, I will include to you the service: remotely configure and install for you, run until you get the data you want, this price will be excluded if you have the skill for manage task by yourself.” I hope you understand this, because run a program include many knowledge and potential to processing many problems happen if any, so I want my client not to get difficult when they excute the program.
+And more, after deploy, I will make it running with only 1 command. This is for easily for you.
+
+--
+
+BIDVVNVX
+9704180000054910518
+8748578568
+
+--
+A fully functional scraping tool (with Python source code) that targets Google, Twitter/X, Instagram, Linkedin and other specified websites to get the prospects email and info
+A sample lead list of at least 100 potential partners to demonstrate functionality.
+A brief user guide (e.g., 1-2 pages) explaining how to run the scraper and troubleshoot basic issues.
+Clean, structured output file(s) ready for import into Apollo or similar outreach tools
+--
+- Automation routine tasks and Data extraction on Word, Excel, PDF,... documents and save the output on multiple formats like CSV, database MongoDB, PostgreSQL, SQLite3.
+- Remotely configure and consultant for streaming server (Wowza, OBS, Vmix) and graphic designer tools, Network system management (NAT port, LAN config), backup and storage solution for personal and small business (NAS, FTP server) and many more IT solutions.
+
+--
+Hi there,
+I have finished the same requirements like yours before. I hope I can give you the same service.
+In my porfolio, there are 2 jobs:
+- First job, I scrape a goverment database include more than 10.000 pages using BeautifulSoup.
+- Second job, I scrape the Apollo website - a web is protected by CloudFlare and allow to gen Lead Generation.
+But, please tell how me exactly how many webpages you want to scrape ? (a large number of pages require more time and may use different mechanisms)
+Please don't hesitate to contact me if you want to discuss more detail.
+Thank you.
+
+--
+
+Hi there,
+I have worked the same project using Selenium and I hope I can give you the same service.
+Bellow is an attachment with an automation process login into a website using a credential, then auto add a column and extract some info from that website.
+When I get your job, I will:
+- Automate 2 web browsers, 1 for WebFlow and 1 for the other
+- Get the data need to copy in memory, then auto add to corrected position on WebFlow.
+If you want to give more requirements, please feel free to tell me, I will do that for you.
+
+About my service:
+- I only get paid after client sastify my product and service.
+- I will estimate the cost and time delivery for you after getting specific requirement, also, report the progress in daily if needed.
+
+Please don't hesitate to let me know if you want to discuss more.
+Thank you.
+
+--
+Amazon product
+Hi friend,
+I have worked the same projects about Google Sheet and Excel function and I hope I can give you the same service.
+Bellow is some attachments to show up my related projects.
+
+When I get your job, I will:
+- Use the Excel function to compare and extract the matched and unmatched data.
+- Or I can use code by Python to do that (because I'm a python developer).
+So anyway, this task will be finished and result will like your demand.
+
+About my service:
+- I will give you the result, if you found it is ok then I will accept your offer and get paid.
+- I know this task is not complicated, so, I will finish it in today.
+
+If you want to give more requirements, please feel free to tell me, I will do that for you.
+Please don't hesitate to let me know if you want to discuss more.
+Thank you.
+--
+data export
+Hi there,
+I have worked the same projects like this before and I hope I can give you the same service.
+Bellow is some attachments:
+- First video: Download image data from a website and upload it in another website.
+- Second video: Extract necessary info from Netflix.
+
+When I get your job, I will:
+- Bypass login into BuilderTrend, download and extract data you require.
+- Organize them to folder/ file structure, allow you to easily trace again.
+
+About my service:
+- I will deliver to you some demo first, then get paid later.
+
+Please don't hesitate to let me know if you want to discuss more.
+Thank you.
+
+--
+sport
+Hi friend,
+I have worked the same projects about webscraping and I hope I can give you the same service.
+Bellow is an attachment with web scraping script I have delivery to a client and an other porfolio relate to daily update to GoogleSheet API.
+
+When I get your job, I will:
+- Modify the existing script to match with your 3 sport websites.
+- Deploy the scraping on my current AWS server and my Google Sheet (I will use your Google Sheet later)
+
+About my service:
+- I will demo the scrape data in daily for several days, if you found it is ok then I will accept your offer and get paid.
+- About the monthly cost, I will deploy on my current AWS EC2 instance, and the monthly charge will be calculated follow the cost of AWS.
+
+If you want to give more requirements, please feel free to tell me, I will do that for you.
+Please don't hesitate to let me know if you want to discuss more.
+Thank you.
+
+
+
+talk_upwork_005_memory
+
+About critical risks
+Credential for login
+The number of data need to scrape 
+There are many languages
+The credential is attached with geolocation – the changing is not effected.
+The changing not only the IP geolocation but also the timedatectl on server.
+
+bid
+Data entry - organize data for database
+Hi friend,
+I have worked the same projects about download files and I hope I can give you the same service.
+Bellow is an attachment when I navigate to a website, download some files and import to webflow CMS.
+
+When I get your job, I will:
+- Modify the existing script to download Excel files.
+- Using pandas to format again these data files.
+
+About my service:
+- I will send you some files after format, if you feel it is ok I will format for remaining ones.
+
+If you want to give more requirements, please feel free to tell me, I will do that for you.
+Please don't hesitate to let me know if you want to discuss more.
+Thank you.
+talk_upwork_005_memory
+
+Hi Sam,
+because these are the big platforms, they can use the security methods to prevent anonymous accessing, so I need to check if all of them can be scraped. After I confirm 19 websites can scrape, I will receive this task. Durring this time, you can find other freelancer to do this task, and tell me if you already found him.
+
+--before withdraw, need to check if this client, to have a reason for this heart--
+- This task can open the potential of buying many IPs proxies
+- Can build a front-end to monitor the status of different tasks.
+- Can hire another freelancer to manage this task
+
+Shrink the problems/ 
+When I maintenance the server/ fix issues, the CSV file of that day may not send to your Amazon S3, but I will try to keep above 80% CSV files of that month is sent in correct time.
+In a CSV file, there are total 19 websites, is it possible to loss the Top movies of 1 - 2 platforms in that day? (but I will fix the issue from that platform and get the data from it on later day, ensure that you can continue to analyze the movie platform)
+About the data points, I only scrape the main data points, to make it more easy to manage, control errors.
+Can this task run in 2 different time in a day, redundancy for the website server is crashed sometime.
+
+--
+Hi Sam,
+This is a demo I've used my account to scrape Netflix, the code use a proxy I bought from previous project in Singapore.
+But this code still can not put into server because it needs to handle exception/ error and many other foreign languages.
+
+talk_future_ocr
+How To Parse ANY Document in n8n (FREE TEMPLATE) _youtube
+please give a file that you think its quality is worst, we will get that as a threshold, later, if other pdfs files have the quality lower than this file then it may fail, and make sure remaining files with higher quality will be correct.
+-> this task will combine OCR and AI model to parse the data from scaned files
+
+--
