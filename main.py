@@ -6,9 +6,8 @@ import time
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from undetected_chromedriver import ChromeOptions
+from seleniumbase import SB
 import play_sound
-import undetected_chromedriver as uc
 
 # upwork-scraper.dwg
 # The link to scrape
@@ -171,34 +170,32 @@ if __name__ == '__main__':
 
     url = args.url
     upwork_key = args.key
-    # options = ChromeOptions()
-    # options.add_argument('--incognito')
-    # driver = uc.Chrome(options)
-    driver = uc.Chrome()
-    driver.get(url)
 
-    # using cookies from previous save
-    with open('credential_0520.json', 'r') as infile:
-        cookies = json.load(infile)
-    for cookie in cookies:
-        if 'sameSite' in cookie:
-            if cookie['sameSite'] == 'Unspecified' :
-                cookie['sameSite'] = 'Strict'
-        driver.add_cookie(cookie)
+    with SB(uc=True, headed=True) as sb:
+        driver = sb.driver
+        driver.get(url)
 
-    try:
-        # Why the schedule package can not work ?
-        # schedule.every(60).seconds.do(checking_request_vs_proposal,url)
-        cache = list()
-        count = 0
-        time.sleep(10)
-        login(driver, "nguyenanminhthien97@gmail.com", "minhthien97")
-        while (1):
+        # using cookies from previous save
+        with open('credential_0520.json', 'r') as infile:
+            cookies = json.load(infile)
+        for cookie in cookies:
+            if 'sameSite' in cookie:
+                if cookie['sameSite'] == 'Unspecified':
+                    cookie['sameSite'] = 'Strict'
+            driver.add_cookie(cookie)
+
+        try:
+            # Why the schedule package can not work ?
+            # schedule.every(60).seconds.do(checking_request_vs_proposal,url)
+            cache = list()
+            count = 0
             time.sleep(10)
-            checking_request_vs_proposal(upwork_key)
-            # Have sleep inside driver.refresh ready
-            # time.sleep(60)
-    except KeyboardInterrupt:
-        driver.quit()
-        pass
+            login(driver, "nguyenanminhthien97@gmail.com", "minhthien97")
+            while (1):
+                time.sleep(10)
+                checking_request_vs_proposal(upwork_key)
+                # Have sleep inside driver.refresh ready
+                # time.sleep(60)
+        except KeyboardInterrupt:
+            pass
 # driver.get_cookies()
