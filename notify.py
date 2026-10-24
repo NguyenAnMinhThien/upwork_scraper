@@ -142,16 +142,51 @@
 # show_notification("Upwork job alert", "hihi")
 
 
-from win10toast import ToastNotifier
+# import subprocess
 
-# Initialize the toaster object
-toaster = ToastNotifier()
 
-# Display the notification
-toaster.show_toast(
-    title="Notification Title",
-    msg="This is your notification message!",
-    icon_path=None,  # Optional: path to a .ico file
-    duration=5,      # Duration in seconds
-    threaded=True    # Set to True so your script doesn't freeze
-)
+# def show_notification(title, message):
+#     script = r"""
+# param([string]$Title, [string]$Message)
+# Add-Type -AssemblyName System.Windows.Forms
+# $notify = New-Object System.Windows.Forms.NotifyIcon
+# $notify.Icon = [System.Drawing.SystemIcons]::Information
+# $notify.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Info
+# $notify.BalloonTipTitle = $Title
+# $notify.BalloonTipText = $Message
+# $notify.Visible = $true
+# $notify.ShowBalloonTip(5000)
+# Start-Sleep -Seconds 6
+# $notify.Dispose()
+# """
+#     encoded_script = subprocess.run(
+#         [
+#             "powershell.exe",
+#             "-NoProfile",
+#             "-NonInteractive",
+#             "-EncodedCommand",
+#             subprocess.run(
+#                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([Console]::In.ReadToEnd()))"],
+#                 input=script,
+#                 text=True,
+#                 capture_output=True,
+#                 check=True,
+#             ).stdout.strip(),
+#             "-Title",
+#             title,
+#             "-Message",
+#             message,
+#         ],
+#         capture_output=True,
+#         timeout=8,
+#         creationflags=subprocess.CREATE_NO_WINDOW,
+#     )
+
+
+from win11toast import toast
+
+# Simple notification with a title and a message body
+toast('Hello Windows 11!', 'This is a native corner notification sent from Python.',scenario="incomingCall", button='Dismiss')
+toast('Hello Windows 11!', 'This is a native corner notification sent from Python.',scenario="incomingCall", button= {'activationType': 'protocol', 'arguments': 'https://google.com', 'content': 'Open Google'})
+
+
