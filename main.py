@@ -10,18 +10,13 @@ from seleniumbase import SB
 import play_sound
 
 # upwork-scraper.dwg
-# The link to scrape
-# The number of repeated time if use
-# time.sleep(3)
-# The list to store previous value and current value.
 # uusage: python main.py http
 def refresh_page():
     global driver
     mydata = ['','','','']
     driver.refresh()
-    # driver.get(url)
     try:
-        time.sleep(100)
+        # time.sleep(100)
         WebDriverWait(driver, 20).until(EC.presence_of_element_located((By.CLASS_NAME, "job-tile-title")))
 
         Header = driver.find_element(By.CLASS_NAME, "job-tile-title")
@@ -29,18 +24,10 @@ def refresh_page():
         Token = driver.find_element(By.CLASS_NAME, "air3-token-container")
         sub_url = Header.find_element(By.TAG_NAME, 'a').get_attribute('href')
 
-        # Token = driver.find_elements(By.CLASS_NAME, "air3-token-container")
-        # Token_list = [mytoken.text for mytoken in Token]
-        # token_text = ""
-        # for data in Token_list:
-        #     token_text = token_text + data
         Token_text = ""
-        # Token_text = str.join()
         for hehe in Token.text.split("\n"):
             Token_text = Token_text + hehe
-        # mydata = list()
-        # for i in range(Header.__len__()):
-        # mydata.append([Header[i],Content[i],Token[i]])
+
         # Only catch the first element that is newest.
         mydata = [Header.text,Content.text,Token_text, sub_url, datetime.datetime.now().__str__()]
 
@@ -70,6 +57,8 @@ def checking_request_vs_proposal(upwork_key):
     # os.walk , print the current extracted data into a local file, or store in an list of list, to compare with the later, it there is any not  _> run at remote server, so, no use , where we can find Chromedriver at remote ?
     #     eachtime refresh page, get the newest element from, just capture the first element of that .
     mydata = refresh_page()
+
+    # heree
     # If the website encounters the Cloudflare, will return empty list, don't doanything and waitfor the next time refresh.
     if mydata == ['','','','']:
         return
@@ -88,7 +77,7 @@ def checking_request_vs_proposal(upwork_key):
                 #     break
                 # cache is used to store all the header name, not the sublist like mydata, cache will not be a single variable because it is used to store for other URLs. cache[0] is for the url[0], cache [1] is for url[1] ,..
                 print(f' \n Attention Attention: \n {datetime.datetime.now()}')
-                print(mydata[0] + "\n" + mydata[1])
+                print(mydata[0] + "\n-----------------*---*----------------\n" + mydata[1])
                 cache.append(mydata[0])
                 # break to make sure there is no more data is append in the same request
                 break
@@ -100,8 +89,12 @@ def checking_request_vs_proposal(upwork_key):
 
                 # Alert when the proposal require VietNam people
 
-                driver.switch_to.new_window('tab')
+                # driver.switch_to.new_window('tab')
+                driver.open_new_window()
                 driver.get(mydata[3])
+                # driver.switch_to_window(-1)
+
+
                 # sections = driver.find_elements(By.CLASS_NAME, "air3-card-sections")
                 # for section in sections:
                 #     if "VIETNAM" in section.text.upper():
@@ -123,13 +116,17 @@ def checking_request_vs_proposal(upwork_key):
                     driver.switch_to.window(driver.window_handles[0])
                     # heree should pass or return -> return
                     return
-                if int(invite_sent_y_n) < 3 and round(jobs_posted * rate) > 5:
+                if int(invite_sent_y_n) < 3 and (round(jobs_posted * rate) > 5 or rate > 0.8):
                     # Only play sound to notify if the proposal is in demand
                     print("\n\n",f"invite sent {invite_sent_y_n}, jobs on Upwork {round(jobs_posted*rate)}","\n\n")
                     print("This job implies the condition: invite_sent < 3 and jobs_posted > 5")
                     play_sound.play_sound("note.mp3")
                     print(f' \n Attention Attention: \n {datetime.datetime.now()}')
                     print(mydata[0] + "\n" + mydata[1])
+
+                    # update to LIFO : last in first out: to compare later this update status
+                    #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
+
                     cache[0] = mydata[0]
                 #  Return back again the old window
                 driver.close()
@@ -137,19 +134,45 @@ def checking_request_vs_proposal(upwork_key):
                 pandas.DataFrame(data=mydata).to_csv(path_or_buf="output.csv",mode='a', index=False)
                 # subprocess.run("python phone_calls.py", shell = True)
 
-            #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
                 break
             else:
                 count = count + 1
 
-def login(driver,username,password):
-    user = driver.find_element(By.ID,'login_username')
+def login(driver, username, password):
+    wait = WebDriverWait(driver, 20)
+
+    user = wait.until(EC.presence_of_element_located((By.ID, "username_username")))
+    user.clear()
     user.send_keys(username)
-    driver.find_element(By.ID,"login_password_continue").click()
-    time.sleep(2)
-    driver.find_element(By.ID, 'login_password').send_keys(password)
-    driver.find_element(By.ID,"login_control_continue").click()
-    time.sleep(2)
+
+    wait.until(
+        EC.element_to_be_clickable((By.ID, "username_password_continue"))
+    ).click()
+
+    password_field = wait.until(
+        EC.visibility_of_element_located((By.ID, "login_password"))
+    )
+    password_field.clear()
+    password_field.send_keys(password)
+
+    wait.until(
+        EC.element_to_be_clickable((By.ID, "login_control_continue"))
+    ).click()
+
+    try:
+        wait.until(
+            lambda current_driver: (
+                "upwork.com" in current_driver.current_url.lower()
+                and "/ab/account-security/login" not in current_driver.current_url.lower()
+            )
+        )
+    except Exception as error:
+        raise RuntimeError(
+            "Login did not complete; the browser remained on "
+            f"{driver.current_url}"
+        ) from error
+
+    print(f"Login successful. Redirected to: {driver.current_url}")
 
 if __name__ == '__main__':
 
@@ -173,16 +196,16 @@ if __name__ == '__main__':
 
     with SB(uc=True, headed=True) as sb:
         driver = sb.driver
-        driver.get(url)
+        driver.get("https://www.upwork.com/ab/account-security/login")
 
-        # using cookies from previous save
-        with open('credential_0520.json', 'r') as infile:
-            cookies = json.load(infile)
-        for cookie in cookies:
-            if 'sameSite' in cookie:
-                if cookie['sameSite'] == 'Unspecified':
-                    cookie['sameSite'] = 'Strict'
-            driver.add_cookie(cookie)
+        # # using cookies from previous save
+        # with open('credential_0520.json', 'r') as infile:
+        #     cookies = json.load(infile)
+        # for cookie in cookies:
+        #     if 'sameSite' in cookie:
+        #         if cookie['sameSite'] == 'Unspecified':
+        #             cookie['sameSite'] = 'Strict'
+        #     driver.add_cookie(cookie)
 
         try:
             # Why the schedule package can not work ?
@@ -191,6 +214,10 @@ if __name__ == '__main__':
             count = 0
             time.sleep(10)
             login(driver, "nguyenanminhthien97@gmail.com", "minhthien97")
+
+            # https://www.upwork.com/nx/s/find-work/
+            driver.get(url) 
+
             while (1):
                 time.sleep(10)
                 checking_request_vs_proposal(upwork_key)
