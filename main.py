@@ -255,7 +255,7 @@ def checking_request_vs_proposal():
     if mydata == ["", "", "", ""]:
         return
     # print(mydata)
-    print("--------------*---*----------------\n","Is checking:\n", mydata[2])
+    print("--------------*---*----------------\n\n","Will checking: ", mydata[2])
 
     # mydata[0]: header of job
     # mydata[1]: description of job
