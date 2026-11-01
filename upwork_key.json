@@ -1,0 +1,9 @@
+{
+  "url": "https://www.upwork.com/nx/search/jobs?jobs_feed=all-jobs&q=a&sort=recency",
+  "inviteSentThreshold": 2,
+  "jobsPostedMustLarger": 4,
+  "hireRateMustLarger": 0.8,
+  "hourlyRate": 10,
+  "fixedThreshold": 50,
+  "amountMustSpent": 2000
+}
