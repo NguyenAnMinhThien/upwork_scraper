@@ -1,39 +1,91 @@
 import datetime
 import json
-import time
 import re
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from seleniumbase import SB
+import time
+
+import ctypes
+
+import win32gui
+import play_sound
+from seleniumbase import sb_cdp
 from win11toast import toast
 
 
 # upwork-scraper.dwg
 # usage: python main.py #all the settings are inside upwork_key.json that is in the same folder
+
+
+# --------------*-------*---------------check window msedge in full-screen
+def window_enum_handler(hwnd, result_list):
+    if win32gui.IsWindowVisible(hwnd):
+        window_title = win32gui.GetWindowText(hwnd)
+        if window_title:
+            result_list.append((hwnd, window_title))
+
+
+def get_app_list():
+    windows = []
+    win32gui.EnumWindows(window_enum_handler, windows)
+    return windows
+
+
+def get_edge_windows():
+    return [
+        (hwnd, title)
+        for hwnd, title in get_app_list()
+        if re.search(r"-\s*Microsoft.*Edge\s*$", title, re.IGNORECASE)
+    ]
+
+
+def is_edge_video_fullscreen():
+    user32 = ctypes.windll.user32
+    screen_width = user32.GetSystemMetrics(0)
+    screen_height = user32.GetSystemMetrics(1)
+
+    for hwnd, _ in get_edge_windows():
+        try:
+            left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+            width = right - left
+            height = bottom - top
+
+            if width == screen_width and (screen_height - height < 10):
+                style = win32gui.GetWindowLong(hwnd, -16)  # GWL_STYLE = -16
+                ws_caption = 0x00C00000
+                if not (style & ws_caption):
+                    return True
+        except win32gui.error:
+            continue
+
+    return False
+
+
+# --------------*-------*---------------scraper
 def refresh_page():
     mydata = ["", "", "", ""]
-    driver.refresh()
+    sb.refresh()
     try:
-        time.sleep(100)
-        WebDriverWait(driver, 20).until(
-            EC.presence_of_element_located((By.CLASS_NAME, "job-tile-title"))
+        sb.sleep(100)
+        sb.solve_captcha()
+        sb.wait_for_element_visible(".job-tile-title", timeout=20)
+
+        Header = sb.find_element(".job-tile-title")
+        description_selector = '[data-test*="JobDescription"]'
+        Content = (
+            sb.find_element(description_selector)
+            if sb.is_element_present(description_selector)
+            else sb.find_element(".text-body-sm")  # fallback but no need now
         )
+        # Token = sb.find_element(".air3-token-container")
+        sub_url = sb.get_attribute(".job-tile-title a", "href")
 
-        Header = driver.find_element(By.CLASS_NAME, "job-tile-title")
-        Content = driver.find_element(By.CLASS_NAME, "text-body-sm")
-        Token = driver.find_element(By.CLASS_NAME, "air3-token-container")
-        sub_url = Header.find_element(By.TAG_NAME, "a").get_attribute("href")
-
-        Token_text = ""
-        for hehe in Token.text.split("\n"):
-            Token_text = Token_text + hehe
+        # Token_text = ""
+        # for hehe in Token.text.split("\n"):
+        #     Token_text = Token_text + hehe
 
         # Only catch the first element that is newest.
         mydata = [
             Header.text,
             Content.text,
-            Token_text,
             sub_url,
             datetime.datetime.now().__str__(),
         ]
@@ -61,27 +113,29 @@ def check_ethnic(settings):
     print(
         f"Will checking the condition: invite_sent < {inviteSentThreshold} and jobs_posted > {jobsPostedMustLarger} and hire rate must be larger than {hireRateMustLarger}"
     )
-    invite_sents = driver.find_elements(
-        By.XPATH,
-        '//section[@class="air3-card-section air3-grid-container"]',
-    )
-    post_status_2 = driver.find_elements(
-        By.XPATH, '//*[contains(@data-qa,"client-job-posting-stats")]'
-    )
+    invite_sents = sb.find_elements("section.air3-card-section.air3-grid-container")
+    post_status_2 = sb.find_elements('[data-qa*="client-job-posting-stats"]')
 
-    invite_sent_y_n = invite_sents[0].text.split("\n")[
-        invite_sents[0].text.split("\n").index("Invites sent:") + 1
-    ]
-    cal = post_status_2[0].text.split("\n")
-    jobs_posted = int(cal[0].split()[0])
-    rate = int(cal[1].split()[0].rstrip("%")) / 100
+    invite_sent_match = re.search(r"Invites sent:\s*(\d+)", invite_sents[0].text)
+    if not invite_sent_match:
+        return False
+    invite_sentNumber = int(invite_sent_match.group(1))
+    post_status_text = post_status_2[0].text
+    jobs_posted_match = re.search(r"(\d+)\s+jobs posted", post_status_text, re.I)
+    hire_rate_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*%\s*hire rate", post_status_text, re.I
+    )
+    if not jobs_posted_match or not hire_rate_match:
+        return False
+    jobs_posted = int(jobs_posted_match.group(1))
+    rate = float(hire_rate_match.group(1)) / 100
 
     print(
-        "Combination properties: \ninvite_sent | cal | jobs_posted | rate \n",
-        invite_sent_y_n + " | " + cal + " | " + jobs_posted + " | " + rate,
+        "Combination properties: \ninvite_sent | jobs_posted | rate \n",
+        f"{invite_sentNumber} | {jobs_posted} | {rate}",
     )
 
-    ethnicIsOk = int(invite_sent_y_n) < inviteSentThreshold and (
+    ethnicIsOk = invite_sentNumber < inviteSentThreshold and (
         round(jobs_posted * rate) > jobsPostedMustLarger or rate > hireRateMustLarger
     )
 
@@ -117,13 +171,12 @@ def check_costIsNegotiable(settings):
         return value * multipliers.get(suffix, 1)
 
     costType = (
-        "hourly" if driver.is_element_present('[data-cy="clock-hourly"]') else "fixed"
+        "hourly" if sb.is_element_present('[data-cy="clock-hourly"]') else "fixed"
     )
 
     if costType == "hourly":
-        hourly_amount_elements = driver.find_elements(
-            "xpath",
-            '//li[.//*[@data-cy="clock-timelog"]]//strong',
+        hourly_amount_elements = sb.find_elements(
+            '//li[.//*[@data-cy="clock-timelog"]]//strong'
         )
 
         if len(hourly_amount_elements) >= 2:
@@ -139,11 +192,13 @@ def check_costIsNegotiable(settings):
             if amount_match_min and amount_match_max:
                 minHourly = float(amount_match_min.group())
                 maxHourly = float(amount_match_max.group())
-                hourlyInRange = minHourly <= hourlyRate <= maxHourly or hourlyRate <= minHourly 
+                hourlyInRange = (
+                    minHourly <= hourlyRate <= maxHourly or hourlyRate <= minHourly
+                )
         else:
             hourlyInRange = "not mentioned"
 
-        client_spend_elements = driver.find_elements('[data-qa="client-spend"]')
+        client_spend_elements = sb.find_elements('[data-qa="client-spend"]')
         if client_spend_elements:
             amountSpent = parse_compact_currency(client_spend_elements[0].text)
             clientSpentOverMustSpend = (
@@ -155,18 +210,19 @@ def check_costIsNegotiable(settings):
         ) and clientSpentOverMustSpend
 
     else:
-        fixed_price_node = driver.find_element('[data-cy="fixed-price"]')
-        fixed_container = fixed_price_node.find_element("xpath", "..")
+        fixed_container = sb.find_element('//*[@data-cy="fixed-price"]/..')
         fixed_price_text = fixed_container.text.strip()
 
         if fixed_price_text and "$" in fixed_price_text:
-            fixed_price_candidates = fixed_container.find_elements("xpath", ".//strong")
+            fixed_price_candidates = sb.find_elements(
+                '//*[@data-cy="fixed-price"]/../strong'
+            )
             if fixed_price_candidates:
                 fixed_price_text = fixed_price_candidates[0].text.strip()
 
         fixedCost = parse_compact_currency(fixed_price_text)
 
-        client_spend_elements = driver.find_elements('[data-qa="client-spend"]')
+        client_spend_elements = sb.find_elements('[data-qa="client-spend"]')
         if client_spend_elements:
             amountSpent = parse_compact_currency(client_spend_elements[0].text)
             clientSpentOverMustSpend = (
@@ -188,9 +244,9 @@ def checking_request_vs_proposal():
 
     global count
     # just call above at once, the call the refresh , put these function in a sub_def
-    # when run this script automation, it will raise the web driver everytime, how I can work with the current task ?
+    # when run this script automation, it will raise a browser every time; how can I work with the current task?
     #         if content exit or not exit, print the notification
-    # os.walk , print the current extracted data into a local file, or store in an list of list, to compare with the later, it there is any not  _> run at remote server, so, no use , where we can find Chromedriver at remote ?
+    # os.walk, print the extracted data locally, or store it in a list for comparison.
     #     eachtime refresh page, get the newest element from, just capture the first element of that .
     mydata = refresh_page()
 
@@ -199,60 +255,62 @@ def checking_request_vs_proposal():
     if mydata == ["", "", "", ""]:
         return
     # print(mydata)
-    print("Is checking:\n", mydata[3], "----------*---*----------")
+    print("--------------*---*----------------\n","Is checking:\n", mydata[2])
 
-        # mydata[0]: header of job
-        # mydata[1]: description of job
-        # mydata[2]: skill is used in job -> this is used in search already
-        # mydata[3]: link of job
-        # Match our proposal
+    # mydata[0]: header of job
+    # mydata[1]: description of job
+    # mydata[2]: link of job
+    # Match our proposal
     if cache == []:
         cache.append(mydata[0])
     elif cache[0] != mydata[0]:
-        driver.open_new_window()
-        driver.get(mydata[3])
-        # driver.switch_to_window(-1)
+        original_tab = sb.get_active_tab()
+        sb.open_new_window()
+        sb.goto(mydata[2])
 
-        # sections = driver.find_elements(By.CLASS_NAME, "air3-card-sections")
+        # sections = sb.find_elements(".air3-card-sections")
         # for section in sections:
         #     if "VIETNAM" in section.text.upper():
-        #         print(f"URGENT: {mydata[3]}")
+        #         print(f"URGENT: {mydata[2]}")
         #         mydata[4] = "Urgent"
         #         subprocess.run("python phone_calls.py", shell=True)
 
         try:
             ethnicIsOk = check_ethnic(settings)
             costCanNegotiable = check_costIsNegotiable(settings)
+            if ethnicIsOk and costCanNegotiable:
+                # Only play sound to notify if the proposal is in demand
+                # print(f"--------------Is waiting to confirm------------\n")
+                    if (is_edge_video_fullscreen()):
+                        print("Playing sound..\n")
+                        play_sound.play_sound("note.mp3")
+                    else:
+                        # print("toasting")
 
-        except Exception as e:
-            driver.close()
-            driver.switch_to.window(driver.window_handles[0])
+                        toast(
+                            mydata[0],
+                            mydata[1],
+                            scenario="incomingCall",
+                            buttons=[
+                                "Dismiss",
+                                {
+                                    "activationType": "protocol",
+                                    "arguments": mydata[2],
+                                    "content": "Open",
+                                },
+                            ],
+                        )
+
+                # update to LIFO : last in first out: to compare later this update status
+                #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
+
+                    cache[0] = mydata[0]
+        except Exception:
             # heree should pass or return -> return
             return
-        if ethnicIsOk and costCanNegotiable:
-            # Only play sound to notify if the proposal is in demand
-
-            toast(
-                mydata[0],
-                mydata[1],
-                scenario="incomingCall",
-                buttons=[
-                    "Dismiss",
-                    {
-                        "activationType": "protocol",
-                        "arguments": mydata[3],
-                        "content": "Open",
-                    },
-                ],
-            )
-
-            # update to LIFO : last in first out: to compare later this update status
-            #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
-
-            cache[0] = mydata[0]
-        #  Return back again the old window
-        driver.close()
-        driver.switch_to.window(driver.window_handles[0])
+        finally:
+            sb.close_active_tab()
+            sb.switch_to_window(original_tab)
         # pandas.DataFrame(data=mydata).to_csv(
         #     path_or_buf="output.csv", mode="a", index=False
         # )
@@ -261,70 +319,90 @@ def checking_request_vs_proposal():
         count = count + 1
 
 
-def login(driver, username, password):
-    wait = WebDriverWait(driver, 20)
+def login(sb, username, password):
+    sb.wait_for_element_visible("#username_username", timeout=20)
+    sb.type("#username_username", username)
+    sb.click("#username_password_continue")
 
-    user = wait.until(EC.presence_of_element_located((By.ID, "username_username")))
-    user.clear()
-    user.send_keys(username)
+    sb.wait_for_element_visible("#login_password", timeout=20)
+    sb.type("#login_password", password)
+    sb.click("#login_control_continue")
 
-    wait.until(
-        EC.element_to_be_clickable((By.ID, "username_password_continue"))
-    ).click()
+    # deadline = time.monotonic() + 20
+    # current_url = sb.get_current_url()
+    # while time.monotonic() < deadline:
+    #     current_url = sb.get_current_url()
+    #     if (
+    #         "upwork.com" in current_url.lower()
+    #         and "/ab/account-security/login" not in current_url.lower()
+    #     ):
+    #         break
+    #     time.sleep(0.5)
+    # else:
+    #     raise RuntimeError(
+    #         f"Login did not complete; the browser remained on {current_url}"
+    #     )
 
-    password_field = wait.until(
-        EC.visibility_of_element_located((By.ID, "login_password"))
-    )
-    password_field.clear()
-    password_field.send_keys(password)
-
-    wait.until(EC.element_to_be_clickable((By.ID, "login_control_continue"))).click()
-
-    try:
-        wait.until(
-            lambda current_driver: (
-                "upwork.com" in current_driver.current_url.lower()
-                and "/ab/account-security/login"
-                not in current_driver.current_url.lower()
-            )
-        )
-    except Exception as error:
+    sb.sleep(20)
+    current_url = sb.get_current_url()
+    if (
+        "upwork.com" in current_url.lower()
+        and "/ab/account-security/login" not in current_url.lower()
+    ):
+        print(f"Login successful. Redirected to: {current_url}")
+    else:
         raise RuntimeError(
-            f"Login did not complete; the browser remained on {driver.current_url}"
-        ) from error
-
-    print(f"Login successful. Redirected to: {driver.current_url}")
+            f"Login did not complete; the browser remained on {current_url}"
+        )
 
 
 if __name__ == "__main__":
-
     # currently, the script only capture the newest job post, because the upwork_key is the same with key in upwork browser.
     # "web scraping" OR "data mining" OR "data extraction" OR "data scraping" OR "python" AND "Automation"
+
+    # fixed_user_agent = (
+    #     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    #     "AppleWebKit/537.36 (KHTML, like Gecko) "
+    #     "Chrome/156.0.0.0 Safari/537.36"
+    # )
+
+    #     fixed_user_agent = (
+    #     "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_5) "
+    #     "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+    #     "Version/17.0 Safari/605.1.15"
+    # )
+
+    # fixed_user_agent = (
+    #     "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:132.0) "
+    #     "Gecko/20100101 Firefox/132.0"
+    # )
 
     with open("upwork_key.json", "r", encoding="utf-8") as settings_file:
         settings = json.load(settings_file)
 
     url = settings.get("url")
 
-    with SB(uc=True, headed=True) as sb:
-        driver = sb.driver
-        driver.get("https://www.upwork.com/ab/account-security/login")
+    # sb = sb_cdp.Chrome(headed=True, agent=fixed_user_agent)
+    sb = sb_cdp.Chrome(headed=True)
+    try:
+        sb.goto("https://www.upwork.com/ab/account-security/login")
+        sb.sleep(3)
+        sb.solve_captcha()
 
-        try:
-            cache = list()
-            count = 0
-            time.sleep(10)
-            login(driver, "nguyenanminhthien97@gmail.com", "minhthien97")
+        cache = []
+        count = 0
+        login(sb, "nguyenanminhthien97@gmail.com", "minhthien97")
 
-            # https://www.upwork.com/nx/s/find-work/
+        # https://www.upwork.com/nx/s/find-work/
 
-            while 1:
-                time.sleep(10)
-                driver.get(url)
+        while True:
+            # time.sleep(10)
+            sb.goto(url)
 
-                checking_request_vs_proposal()
-                # Have sleep inside driver.refresh ready
-                # time.sleep(60)
-        except KeyboardInterrupt:
-            pass
-# driver.get_cookies()
+            checking_request_vs_proposal()
+            # Have sleep inside sb.refresh ready
+            # time.sleep(60)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        sb.quit()
