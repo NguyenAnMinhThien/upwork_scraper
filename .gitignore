@@ -3,3 +3,5 @@ undetected_chromedriver/
 __pycache__/
 downloaded_files/
 image_products/
+.env
+venv/

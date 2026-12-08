@@ -1,10 +1,10 @@
 import datetime
 import json
+import os
 import re
 import time
-
 import ctypes
-
+import dotenv
 import win32gui
 import play_sound
 from seleniumbase import sb_cdp
@@ -408,6 +408,12 @@ if __name__ == "__main__":
     #     "Gecko/20100101 Firefox/132.0"
     # )
 
+    dotenv.load_dotenv(".env")
+    username = os.getenv("UPWORK_USERNAME")
+    password = os.getenv("UPWORK_PASSWORD")
+    if not username or not password:
+        raise RuntimeError("Set UPWORK_USERNAME and UPWORK_PASSWORD in .env")
+
     with open("upwork_key.json", "r", encoding="utf-8") as settings_file:
         settings = json.load(settings_file)
 
@@ -423,7 +429,7 @@ if __name__ == "__main__":
         cache = []
         count = 0
         # login(sb, "nguyenanminhthien97@gmail.com", "minhthien97")
-        login(sb, "ngungongiac97@gmail.com", "M!nhthien97")
+        login(sb, username, password)
 
         # https://www.upwork.com/nx/s/find-work/
 

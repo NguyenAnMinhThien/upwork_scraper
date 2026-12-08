@@ -1,14 +1,14 @@
 import datetime
 import json
+import os
 import re
 import time
-
-import ctypes
-
-import win32gui
-import play_sound
+# import ctypes
+import dotenv
+# import win32gui
+# import play_sound
 from seleniumbase import sb_cdp
-from win11toast import toast
+# from win11toast import toast
 
 
 # upwork-scraper.dwg
@@ -16,47 +16,48 @@ from win11toast import toast
 
 
 # --------------*-------*---------------check window msedge in full-screen
-def window_enum_handler(hwnd, result_list):
-    if win32gui.IsWindowVisible(hwnd):
-        window_title = win32gui.GetWindowText(hwnd)
-        if window_title:
-            result_list.append((hwnd, window_title))
+
+# def window_enum_handler(hwnd, result_list):
+#     if win32gui.IsWindowVisible(hwnd):
+#         window_title = win32gui.GetWindowText(hwnd)
+#         if window_title:
+#             result_list.append((hwnd, window_title))
 
 
-def get_app_list():
-    windows = []
-    win32gui.EnumWindows(window_enum_handler, windows)
-    return windows
+# def get_app_list():
+#     windows = []
+#     win32gui.EnumWindows(window_enum_handler, windows)
+#     return windows
 
 
-def get_edge_windows():
-    return [
-        (hwnd, title)
-        for hwnd, title in get_app_list()
-        if re.search(r"-\s*Microsoft.*Edge\s*$", title, re.IGNORECASE)
-    ]
+# def get_edge_windows():
+#     return [
+#         (hwnd, title)
+#         for hwnd, title in get_app_list()
+#         if re.search(r"-\s*Microsoft.*Edge\s*$", title, re.IGNORECASE)
+#     ]
 
 
-def is_edge_video_fullscreen():
-    user32 = ctypes.windll.user32
-    screen_width = user32.GetSystemMetrics(0)
-    screen_height = user32.GetSystemMetrics(1)
+# def is_edge_video_fullscreen():
+#     user32 = ctypes.windll.user32
+#     screen_width = user32.GetSystemMetrics(0)
+#     screen_height = user32.GetSystemMetrics(1)
 
-    for hwnd, _ in get_edge_windows():
-        try:
-            left, top, right, bottom = win32gui.GetWindowRect(hwnd)
-            width = right - left
-            height = bottom - top
+#     for hwnd, _ in get_edge_windows():
+#         try:
+#             left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+#             width = right - left
+#             height = bottom - top
 
-            if width == screen_width and (screen_height - height < 10):
-                style = win32gui.GetWindowLong(hwnd, -16)  # GWL_STYLE = -16
-                ws_caption = 0x00C00000
-                if not (style & ws_caption):
-                    return True
-        except win32gui.error:
-            continue
+#             if width == screen_width and (screen_height - height < 10):
+#                 style = win32gui.GetWindowLong(hwnd, -16)  # GWL_STYLE = -16
+#                 ws_caption = 0x00C00000
+#                 if not (style & ws_caption):
+#                     return True
+#         except win32gui.error:
+#             continue
 
-    return False
+#     return False
 
 
 # --------------*-------*---------------scraper
@@ -283,25 +284,28 @@ def checking_request_vs_proposal():
             if ethnicIsOk and costCanNegotiable:
                 # Only play sound to notify if the proposal is in demand
                 # print(f"--------------Is waiting to confirm------------\n")
-                if is_edge_video_fullscreen():
-                    print("Playing sound..\n")
-                    play_sound.play_sound("note.mp3")
-                else:
-                    # print("toasting")
 
-                    toast(
-                        mydata[0],
-                        mydata[1],
-                        scenario="incomingCall",
-                        buttons=[
-                            "Dismiss",
-                            {
-                                "activationType": "protocol",
-                                "arguments": mydata[2],
-                                "content": "Open",
-                            },
-                        ],
-                    )
+                # if is_edge_video_fullscreen():
+                #     print("Playing sound..\n")
+                #     play_sound.play_sound("note.mp3")
+                # else:
+                #     # print("toasting")
+
+                #     toast(
+                #         mydata[0],
+                #         mydata[1],
+                #         scenario="incomingCall",
+                #         buttons=[
+                #             "Dismiss",
+                #             {
+                #                 "activationType": "protocol",
+                #                 "arguments": mydata[2],
+                #                 "content": "Open",
+                #             },
+                #         ],
+                #     )
+                print("-------checkPass--------")
+                print(mydata[0],"\n",mydata[1],"\n",mydata[2])
 
             # update to LIFO : last in first out: to compare later this update status
             #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
@@ -408,6 +412,12 @@ if __name__ == "__main__":
     #     "Gecko/20100101 Firefox/132.0"
     # )
 
+    dotenv.load_dotenv(".env")
+    username = os.getenv("UPWORK_USERNAME")
+    password = os.getenv("UPWORK_PASSWORD")
+    if not username or not password:
+        raise RuntimeError("Set UPWORK_USERNAME and UPWORK_PASSWORD in .env")
+
     with open("upwork_key.json", "r", encoding="utf-8") as settings_file:
         settings = json.load(settings_file)
 
@@ -423,7 +433,7 @@ if __name__ == "__main__":
         cache = []
         count = 0
         # login(sb, "nguyenanminhthien97@gmail.com", "minhthien97")
-        login(sb, "ngungongiac97@gmail.com", "M!nhthien97")
+        login(sb, username, password)
 
         # https://www.upwork.com/nx/s/find-work/
 
