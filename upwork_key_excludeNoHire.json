@@ -1,0 +1,9 @@
+{
+  "url": "https://www.upwork.com/nx/search/jobs?amount=0-99,100-499,500-999&client_hires=1-9,10-&jobs_feed=all-jobs&q=%22web%20scraping%22%20OR%20%22web%20browser%20automation%22%20OR%20%22data%20mining%22%20OR%20%22data%20extraction%22%20OR%20%22data%20scraping%22&sort=recency&t=0,1",
+  "inviteSentThreshold": 2,
+  "jobsPostedMustLarger": 4,
+  "hireRateMustLarger": 0.7,
+  "hourlyRate": 10,
+  "fixedThreshold": 50,
+  "amountMustSpent": 2000
+}

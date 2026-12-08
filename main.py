@@ -64,7 +64,7 @@ def refresh_page():
     mydata = ["", "", "", ""]
     sb.refresh()
     try:
-        sb.sleep(100)
+        sb.sleep(200)
         sb.solve_captcha()
         sb.wait_for_element_visible(".job-tile-title", timeout=20)
 
@@ -136,7 +136,7 @@ def check_ethnic(settings):
     )
 
     ethnicIsOk = invite_sentNumber < inviteSentThreshold and (
-        round(jobs_posted * rate) > jobsPostedMustLarger or rate > hireRateMustLarger
+        round(jobs_posted * rate) > jobsPostedMustLarger and rate > hireRateMustLarger
     )
 
     return ethnicIsOk
@@ -255,7 +255,7 @@ def checking_request_vs_proposal():
     if mydata == ["", "", "", ""]:
         return
     # print(mydata)
-    print("--------------*---*----------------\n\n","Will checking: ", mydata[2])
+    print("--------------*---*----------------\n\n", "Will checking: ", mydata[2])
 
     # mydata[0]: header of job
     # mydata[1]: description of job
@@ -275,36 +275,67 @@ def checking_request_vs_proposal():
         #         mydata[4] = "Urgent"
         #         subprocess.run("python phone_calls.py", shell=True)
 
+        cache[0] = mydata[0]
+
         try:
             ethnicIsOk = check_ethnic(settings)
             costCanNegotiable = check_costIsNegotiable(settings)
             if ethnicIsOk and costCanNegotiable:
                 # Only play sound to notify if the proposal is in demand
                 # print(f"--------------Is waiting to confirm------------\n")
-                    if (is_edge_video_fullscreen()):
-                        print("Playing sound..\n")
-                        play_sound.play_sound("note.mp3")
-                    else:
-                        # print("toasting")
+                if is_edge_video_fullscreen():
+                    print("Playing sound..\n")
+                    play_sound.play_sound("note.mp3")
+                else:
+                    # print("toasting")
 
-                        toast(
-                            mydata[0],
-                            mydata[1],
-                            scenario="incomingCall",
-                            buttons=[
-                                "Dismiss",
-                                {
-                                    "activationType": "protocol",
-                                    "arguments": mydata[2],
-                                    "content": "Open",
-                                },
-                            ],
-                        )
+                    toast(
+                        mydata[0],
+                        mydata[1],
+                        scenario="incomingCall",
+                        buttons=[
+                            "Dismiss",
+                            {
+                                "activationType": "protocol",
+                                "arguments": mydata[2],
+                                "content": "Open",
+                            },
+                        ],
+                    )
 
-                # update to LIFO : last in first out: to compare later this update status
-                #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
+            # update to LIFO : last in first out: to compare later this update status
+            #     update the value of cache[0] - the first index point to first match of Request list. Avoid the next time this condition still match
+            # else:
+            #     keywords = settings.get("keywords", [])
+            #     description = mydata[1].casefold()
+            #     if any(keyword.casefold() in description for keyword in keywords):
+            #         # print("hoho")
+            #         if is_edge_video_fullscreen():
+            #             print("https://apify.com/store?fpr=2tkyk9\n")
+            #             # play_sound.play_sound("note.mp3")
+            #         else:
+            #             # print("toasting")
 
-                    cache[0] = mydata[0]
+            #             toast(
+            #                 mydata[0],
+            #                 mydata[1],
+            #                 scenario="incomingCall",
+            #                 buttons=[
+            #                     "Dismiss",
+            #                     {
+            #                         "activationType": "protocol",
+            #                         "arguments": mydata[2],
+            #                         "content": "Open",
+            #                     },
+            #                 ],
+            #                 xml=(
+            #                     '<toast activationType="protocol" launch="http:" '
+            #                     'scenario="{scenario}" useButtonStyle="true">'
+            #                     '<visual><binding template="ToastGeneric"></binding></visual>'
+            #                     "</toast>"
+            #                 ),
+            #             )
+
         except Exception:
             # heree should pass or return -> return
             return
@@ -391,7 +422,8 @@ if __name__ == "__main__":
 
         cache = []
         count = 0
-        login(sb, "nguyenanminhthien97@gmail.com", "minhthien97")
+        # login(sb, "nguyenanminhthien97@gmail.com", "minhthien97")
+        login(sb, "ngungongiac97@gmail.com", "M!nhthien97")
 
         # https://www.upwork.com/nx/s/find-work/
 
