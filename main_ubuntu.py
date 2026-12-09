@@ -83,8 +83,9 @@ def refresh_page(session, url):
         return ["", "", "", ""]
 
     return [
-        headers[0].text,
-        descriptions[0].text,
+        # because the span and a is inner of h2 so header[0].text won't solve the case
+        headers[0].get_all_text(),
+        descriptions[0].get_all_text(),
         page.urljoin(sub_url),
         datetime.datetime.now().__str__(),
     ]
@@ -113,11 +114,11 @@ def check_ethnic(page, settings):
     if not invite_sents or not post_status_2:
         return False
 
-    invite_sent_match = re.search(r"Invites sent:\s*(\d+)", invite_sents[0].text)
+    invite_sent_match = re.search(r"Invites sent:\s*(\d+)", invite_sents[0].get_all_text())
     if not invite_sent_match:
         return False
     invite_sentNumber = int(invite_sent_match.group(1))
-    post_status_text = post_status_2[0].text
+    post_status_text = post_status_2[0].get_all_text()
     jobs_posted_match = re.search(r"(\d+)\s+jobs posted", post_status_text, re.I)
     hire_rate_match = re.search(
         r"(\d+(?:\.\d+)?)\s*%\s*hire rate", post_status_text, re.I
@@ -135,6 +136,7 @@ def check_ethnic(page, settings):
     ethnicIsOk = invite_sentNumber < inviteSentThreshold and (
         round(jobs_posted * rate) > jobsPostedMustLarger and rate > hireRateMustLarger
     )
+    print("-----------\nCheck ethnic pass: ",ethnicIsOk,"\n")
 
     return ethnicIsOk
 
@@ -175,11 +177,11 @@ def check_costIsNegotiable(page, settings):
         )
 
         if len(hourly_amount_elements) >= 2:
-            amount_text_min = hourly_amount_elements[0].text.strip()
+            amount_text_min = hourly_amount_elements[0].get_all_text().strip()
             amount_match_min = re.search(
                 r"\d+(?:\.\d+)?", amount_text_min.replace(",", "")
             )
-            amount_text_max = hourly_amount_elements[1].text.strip()
+            amount_text_max = hourly_amount_elements[1].get_all_text().strip()
             amount_match_max = re.search(
                 r"\d+(?:\.\d+)?", amount_text_max.replace(",", "")
             )
@@ -195,7 +197,7 @@ def check_costIsNegotiable(page, settings):
 
         client_spend_elements = page.css('[data-qa="client-spend"]')
         if client_spend_elements:
-            amountSpent = parse_compact_currency(client_spend_elements[0].text)
+            amountSpent = parse_compact_currency(client_spend_elements[0].get_all_text())
             clientSpentOverMustSpend = (
                 amountSpent is not None and amountSpent > amountMustSpent
             )
@@ -209,18 +211,18 @@ def check_costIsNegotiable(page, settings):
         if not fixed_containers:
             return False
         fixed_container = fixed_containers[0]
-        fixed_price_text = fixed_container.text.strip()
+        fixed_price_text = fixed_container.get_all_text().strip()
 
         if fixed_price_text and "$" in fixed_price_text:
             fixed_price_candidates = page.xpath('//*[@data-cy="fixed-price"]/../strong')
             if fixed_price_candidates:
-                fixed_price_text = fixed_price_candidates[0].text.strip()
+                fixed_price_text = fixed_price_candidates[0].get_all_text().strip()
 
         fixedCost = parse_compact_currency(fixed_price_text)
 
         client_spend_elements = page.css('[data-qa="client-spend"]')
         if client_spend_elements:
-            amountSpent = parse_compact_currency(client_spend_elements[0].text)
+            amountSpent = parse_compact_currency(client_spend_elements[0].get_all_text())
             clientSpentOverMustSpend = (
                 amountSpent is not None and amountSpent > amountMustSpent
             )
@@ -234,6 +236,8 @@ def check_costIsNegotiable(page, settings):
     print(f"Amount spent: {amountSpent}")
     print(f"Client spent over must spend: {clientSpentOverMustSpend}")
     print(f"Fixed cost: {fixedCost}")
+
+    print("-----------\nCheck cost pass: ",costCanNegotiable,"\n")
 
     return costCanNegotiable
 
@@ -357,16 +361,16 @@ if __name__ == "__main__":
         with StealthySession(
             headless=True,
             solve_cloudflare=True,
-            disable_resources=True,
-            timeout=120_000,
-            extra_args=[
-                "--disable-gpu",
-                "--disable-software-rasterizer",
-                "--disable-dev-shm-usage",
-                "--no-zygote",
-                "--single-process",
-                "--renderer-process-limit=1",
-            ],
+            # disable_resources=True,
+            timeout=60_000,
+            # extra_args=[
+            #     "--disable-gpu",
+            #     "--disable-software-rasterizer",
+            #     "--disable-dev-shm-usage",
+            #     "--no-zygote",
+            #     "--single-process",
+            #     "--renderer-process-limit=1",
+            # ],
         ) as session:
             cache = []
             login(session, username, password)
