@@ -2,8 +2,10 @@ import datetime
 import json
 import os
 import re
+
 # import ctypes
 import dotenv
+
 # import win32gui
 # import play_sound
 from scrapling.fetchers import StealthySession
@@ -210,9 +212,7 @@ def check_costIsNegotiable(page, settings):
         fixed_price_text = fixed_container.text.strip()
 
         if fixed_price_text and "$" in fixed_price_text:
-            fixed_price_candidates = page.xpath(
-                '//*[@data-cy="fixed-price"]/../strong'
-            )
+            fixed_price_candidates = page.xpath('//*[@data-cy="fixed-price"]/../strong')
             if fixed_price_candidates:
                 fixed_price_text = fixed_price_candidates[0].text.strip()
 
@@ -225,9 +225,7 @@ def check_costIsNegotiable(page, settings):
                 amountSpent is not None and amountSpent > amountMustSpent
             )
         costCanNegotiable = (
-            fixedCost is not None
-            and fixedCost >= 50
-            and clientSpentOverMustSpend
+            fixedCost is not None and fixedCost >= 50 and clientSpentOverMustSpend
         )
 
     print(f"Cost type: {costType}")
@@ -288,7 +286,7 @@ def checking_request_vs_proposal(session, url, settings, cache):
             #             },
             #         ],
             #     )
-            print(mydata[0],"\n",mydata[1],"\n",mydata[2])
+            print(mydata[0], "\n", mydata[1], "\n", mydata[2])
         # pandas.DataFrame(data=mydata).to_csv(
         #     path_or_buf="output.csv", mode="a", index=False
         # )
@@ -359,7 +357,16 @@ if __name__ == "__main__":
         with StealthySession(
             headless=True,
             solve_cloudflare=True,
-            timeout=60_000,
+            disable_resources=True,
+            timeout=120_000,
+            extra_args=[
+                "--disable-gpu",
+                "--disable-software-rasterizer",
+                "--disable-dev-shm-usage",
+                "--no-zygote",
+                "--single-process",
+                "--renderer-process-limit=1",
+            ],
         ) as session:
             cache = []
             login(session, username, password)
