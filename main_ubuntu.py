@@ -424,7 +424,7 @@ if __name__ == "__main__":
     url = settings.get("url")
 
     # sb = sb_cdp.Chrome(headed=True, agent=fixed_user_agent)
-    sb = sb_cdp.Chrome(headed=True)
+    sb = sb_cdp.Chrome(headed=False, browser_executable_path="/home/nguyenanminhthien_bda/code/upwork_scraper/venv/lib/python3.13/site-packages/seleniumbase/drivers/chromedriver")
     try:
         sb.goto("https://www.upwork.com/ab/account-security/login")
         sb.sleep(3)

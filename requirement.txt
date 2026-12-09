@@ -1,2 +1,2 @@
 python-dotenv==1.0.1
-seleniumbase==4.56.3
+scrapling[all]>=0.5.1
