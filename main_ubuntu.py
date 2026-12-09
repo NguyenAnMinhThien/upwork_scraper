@@ -5,9 +5,9 @@ import re
 # import ctypes
 import dotenv
 # import win32gui
-import play_sound
+# import play_sound
 from scrapling.fetchers import StealthySession
-from win11toast import toast
+# from win11toast import toast
 
 count = 0
 
