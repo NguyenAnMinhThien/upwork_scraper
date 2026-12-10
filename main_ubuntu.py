@@ -1,13 +1,16 @@
+import asyncio
 import datetime
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 # import ctypes
 import dotenv
 
 # import win32gui
 # import play_sound
+from communicate_telegram2 import send_more
 from scrapling.fetchers import StealthySession
 # from win11toast import toast
 
@@ -67,7 +70,7 @@ count = 0
 def refresh_page(session, url):
     page = session.fetch(
         url,
-        wait=200_000,
+        wait=10_000,
         wait_selector=".job-tile-title",
         wait_selector_state="visible",
     )
@@ -290,7 +293,17 @@ def checking_request_vs_proposal(session, url, settings, cache):
             #             },
             #         ],
             #     )
-            print(mydata[0], "\n", mydata[1], "\n", mydata[2])
+            message = (
+                "********** New Upwork Job **********\n"
+                f"Title:\n{mydata[0]}\n"
+                "----------\n"
+                f"Description:\n{mydata[1]}\n"
+                "----------\n"
+                f"Link:\n{mydata[2]}\n"
+                "************************************"
+            )
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                executor.submit(asyncio.run, send_more("5675222390", message)).result()
         # pandas.DataFrame(data=mydata).to_csv(
         #     path_or_buf="output.csv", mode="a", index=False
         # )
@@ -359,7 +372,7 @@ if __name__ == "__main__":
 
     try:
         with StealthySession(
-            headless=True,
+            headless=False,
             solve_cloudflare=True,
             # disable_resources=True,
             timeout=60_000,

@@ -22,7 +22,8 @@ async def send_more(chat, msg):
     application = ApplicationBuilder().token(BOT_TOKEN).build()
     await application.bot.sendMessage(chat_id=chat, text=msg)
 
-asyncio.run(send_more('5675222390', 'upwork info.'))
+if __name__ == "__main__":
+    asyncio.run(send_more('5675222390', 'upwork info.'))
 
 # updater = Updater(BOT_TOKEN,update_queue= )
 # updater.bot.send_message(chat_id='5675222390',text='Please send OTP code in 15 minutes.')
