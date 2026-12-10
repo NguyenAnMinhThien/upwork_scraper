@@ -15,6 +15,71 @@ from scrapling.fetchers import StealthySession
 # from win11toast import toast
 
 count = 0
+TELEGRAM_MESSAGE_LIMIT = 4000
+
+
+def telegram_text_length(text):
+    return len(text.encode("utf-16-le")) // 2
+
+
+def split_telegram_text(text, max_length):
+    chunks = []
+    while text:
+        chunk_length = 0
+        split_at = 0
+        last_whitespace = 0
+        for index, character in enumerate(text):
+            character_length = 2 if ord(character) > 0xFFFF else 1
+            if chunk_length + character_length > max_length:
+                break
+            chunk_length += character_length
+            split_at = index + 1
+            if character.isspace():
+                last_whitespace = split_at
+
+        if split_at < len(text) and last_whitespace:
+            split_at = last_whitespace
+        if split_at == 0:
+            raise ValueError("Telegram chunk limit is too small for the text.")
+
+        chunks.append(text[:split_at])
+        text = text[split_at:]
+    return chunks
+
+
+def format_job_messages(title, link, description):
+    first_header = (
+        "********** New Upwork Job **********\n"
+        f"Title:\n{title}\n"
+        "----------\n"
+        f"Link:\n{link}\n"
+        "----------\n"
+        "Description:\n"
+    )
+    continuation_header = "Description (continued):\n"
+    first_chunk_size = TELEGRAM_MESSAGE_LIMIT - telegram_text_length(first_header)
+    continuation_chunk_size = (
+        TELEGRAM_MESSAGE_LIMIT - telegram_text_length(continuation_header)
+    )
+
+    if first_chunk_size < 0 or (description and first_chunk_size == 0):
+        raise ValueError("Job title and link leave no room for the description.")
+
+    description_chunks = (
+        split_telegram_text(description, first_chunk_size) if description else [""]
+    )
+    messages = [first_header + description_chunks[0]]
+
+    if len(description_chunks) > 1:
+        remaining_description = "".join(description_chunks[1:])
+        messages.extend(
+            continuation_header + chunk
+            for chunk in split_telegram_text(
+                remaining_description, continuation_chunk_size
+            )
+        )
+
+    return messages
 
 
 # upwork-scraper.dwg
@@ -293,17 +358,12 @@ def checking_request_vs_proposal(session, url, settings, cache):
             #             },
             #         ],
             #     )
-            message = (
-                "********** New Upwork Job **********\n"
-                f"Title:\n{mydata[0]}\n"
-                "----------\n"
-                f"Description:\n{mydata[1]}\n"
-                "----------\n"
-                f"Link:\n{mydata[2]}\n"
-                "************************************"
-            )
+            messages = format_job_messages(mydata[0], mydata[2], mydata[1])
             with ThreadPoolExecutor(max_workers=1) as executor:
-                executor.submit(asyncio.run, send_more("5675222390", message)).result()
+                for message in messages:
+                    executor.submit(
+                        asyncio.run, send_more("5675222390", message)
+                    ).result()
         # pandas.DataFrame(data=mydata).to_csv(
         #     path_or_buf="output.csv", mode="a", index=False
         # )
