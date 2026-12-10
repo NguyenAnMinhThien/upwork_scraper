@@ -131,7 +131,7 @@ def format_job_messages(title, link, description):
 
 
 # --------------*-------*---------------scraper
-# todo
+# todo: change the time of waiting between request here
 def refresh_page(session, url):
     page = session.fetch(
         url,
