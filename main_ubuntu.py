@@ -67,7 +67,7 @@ count = 0
 def refresh_page(session, url):
     page = session.fetch(
         url,
-        wait=20_000,
+        wait=200_000,
         wait_selector=".job-tile-title",
         wait_selector_state="visible",
     )

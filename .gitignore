@@ -5,3 +5,4 @@ downloaded_files/
 image_products/
 .env
 venv/
+apify-slack/
