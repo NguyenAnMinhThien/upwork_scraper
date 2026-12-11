@@ -175,7 +175,7 @@ def check_ethnic(page, settings):
     hireRateMustLarger = settings.get("hireRateMustLarger", 0.8)
 
     print(
-        f"Will checking the condition: invite_sent < {inviteSentThreshold} and jobs_posted > {jobsPostedMustLarger} and hire rate must be larger than {hireRateMustLarger}"
+        f"Will checking the condition: invite_sent < {inviteSentThreshold} and jobs_hired (not job_posted) > {jobsPostedMustLarger} and hire rate must be larger than {hireRateMustLarger}"
     )
     invite_sents = page.css("section.air3-card-section.air3-grid-container")
     post_status_2 = page.css('[data-qa*="client-job-posting-stats"]')
@@ -197,8 +197,8 @@ def check_ethnic(page, settings):
     rate = float(hire_rate_match.group(1)) / 100
 
     print(
-        "Combination properties: \ninvite_sent | jobs_posted | rate \n",
-        f"{invite_sentNumber} | {jobs_posted} | {rate}",
+        "Combination properties: \ninvite_sent | jobs_hired | rate \n",
+        f"{invite_sentNumber} | {jobs_posted * rate} | {rate}",
     )
 
     ethnicIsOk = invite_sentNumber < inviteSentThreshold and (
@@ -272,7 +272,7 @@ def check_costIsNegotiable(page, settings):
             # because this case, the hourlyInRange may not exist dueto someone not mention specificly, if they mention specific then
         costCanNegotiable = (
             hourlyInRange or hourlyInRange == "not mentioned"
-        ) and clientSpentOverMustSpend
+        ) and (clientSpentOverMustSpend or amountSpent is None) #some client don't want other know his spent so the amountSpent is None in these cases.
 
     else:
         fixed_containers = page.xpath('//*[@data-cy="fixed-price"]/..')
@@ -295,7 +295,7 @@ def check_costIsNegotiable(page, settings):
                 amountSpent is not None and amountSpent > amountMustSpent
             )
         costCanNegotiable = (
-            fixedCost is not None and fixedCost >= 50 and clientSpentOverMustSpend
+            fixedCost is not None and fixedCost >= 50 and (clientSpentOverMustSpend or amountSpent is None)
         )
 
     print(f"Cost type: {costType}")
@@ -385,6 +385,7 @@ def login(session, username, password):
     page = session.fetch(
         "https://www.upwork.com/ab/account-security/login",
         page_action=enter_credentials,
+        solve_cloudflare= True
     )
     current_url = page.url
     if (
