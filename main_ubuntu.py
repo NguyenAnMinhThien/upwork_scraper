@@ -3,6 +3,7 @@ import datetime
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 # import ctypes
@@ -16,6 +17,7 @@ from scrapling.fetchers import StealthySession
 
 count = 0
 TELEGRAM_MESSAGE_LIMIT = 4000
+SESSION_REFRESH_INTERVAL_SECONDS = 6 * 60 * 60
 
 
 def telegram_text_length(text):
@@ -432,24 +434,30 @@ if __name__ == "__main__":
     url = settings.get("url")
 
     try:
-        with StealthySession(
-            headless=False,
-            solve_cloudflare=True,
-            # disable_resources=True,
-            timeout=60_000,
-            # extra_args=[
-            #     "--disable-gpu",
-            #     "--disable-software-rasterizer",
-            #     "--disable-dev-shm-usage",
-            #     "--no-zygote",
-            #     "--single-process",
-            #     "--renderer-process-limit=1",
-            # ],
-        ) as session:
-            cache = []
-            login(session, username, password)
+        cache = []
+        while True:
+            with StealthySession(
+                headless=False,
+                solve_cloudflare=True,
+                # disable_resources=True,
+                timeout=60_000,
+                # extra_args=[
+                #     "--disable-gpu",
+                #     "--disable-software-rasterizer",
+                #     "--disable-dev-shm-usage",
+                #     "--no-zygote",
+                #     "--single-process",
+                #     "--renderer-process-limit=1",
+                # ],
+            ) as session:
+                session_expires_at = (
+                    time.monotonic() + SESSION_REFRESH_INTERVAL_SECONDS
+                )
+                login(session, username, password)
 
-            while True:
-                checking_request_vs_proposal(session, url, settings, cache)
+                while time.monotonic() < session_expires_at:
+                    checking_request_vs_proposal(session, url, settings, cache)
+
+                print("Refreshing StealthySession after 6 hours.")
     except KeyboardInterrupt:
         pass
