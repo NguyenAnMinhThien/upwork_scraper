@@ -376,6 +376,7 @@ def checking_request_vs_proposal(session, url, settings, cache):
 
 def login(session, username, password):
     def enter_credentials(page):
+        # try to change timeout in ubuntu to wait_for the cloudFlare is bypassed in managed + embeded mode
         page.locator("#username_username").wait_for(state="visible", timeout=20_000)
         page.locator("#username_username").fill(username)
         page.locator("#username_password_continue").click()
