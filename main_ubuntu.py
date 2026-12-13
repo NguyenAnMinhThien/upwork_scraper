@@ -135,7 +135,7 @@ def format_job_messages(title, link, description):
 
 
 # --------------*-------*---------------scraper
-# todo: change the time of waiting between request here
+# todo: change the time of waiting between request refresh here
 def refresh_page(session, url):
     page = session.fetch(
         url,
@@ -392,7 +392,7 @@ def login(session, username, password, state_path=SESSION_STATE_FILE):
             return
 
     def enter_credentials(page):
-        # try to change timeout in ubuntu to wait_for the cloudFlare is bypassed in managed + embeded mode
+        # todo: try to change timeout in ubuntu to wait_for the cloudFlare is bypassed in managed + embeded mode
         page.locator("#username_username").wait_for(state="visible", timeout=20_000)
         page.locator("#username_username").fill(username)
         page.locator("#username_password_continue").click()
