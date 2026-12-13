@@ -5,5 +5,6 @@ downloaded_files/
 image_products/
 .env
 upwork_state.json
+.scrapling_session/
 venv/
 apify-slack/

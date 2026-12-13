@@ -9,6 +9,13 @@ from concurrent.futures import ThreadPoolExecutor
 # import ctypes
 import dotenv
 
+dotenv.load_dotenv(".env")
+SCRAPLING_STATE_DIR = os.path.abspath(
+    os.path.expanduser(os.getenv("SCRAPLING_STATE_DIR") or ".scrapling_session")
+)
+os.environ["SCRAPLING_STATE_DIR"] = SCRAPLING_STATE_DIR
+os.makedirs(SCRAPLING_STATE_DIR, exist_ok=True)
+
 # import win32gui
 # import play_sound
 from communicate_telegram2 import send_more
@@ -19,7 +26,7 @@ count = 0
 TELEGRAM_MESSAGE_LIMIT = 4000
 # SESSION_REFRESH_INTERVAL_SECONDS = 6 * 60 * 60
 SESSION_REFRESH_INTERVAL_SECONDS = 80
-SESSION_STATE_FILE = "./upwork_state.json"
+SESSION_STATE_FILE = "upwork_state.json"
 
 
 def telegram_text_length(text):
@@ -378,8 +385,9 @@ def checking_request_vs_proposal(session, url, settings, cache):
 
 def login(session, username, password, state_path=SESSION_STATE_FILE):
     login_url = "https://www.upwork.com/ab/account-security/login"
+    state_file_path = os.path.join(SCRAPLING_STATE_DIR, state_path)
 
-    if os.path.isfile(state_path):
+    if os.path.isfile(state_file_path):
         session.load_state(state_path)
         page = session.fetch(login_url, solve_cloudflare=True)
         current_url = page.url
@@ -440,7 +448,6 @@ if __name__ == "__main__":
     #     "Gecko/20100101 Firefox/132.0"
     # )
 
-    dotenv.load_dotenv(".env")
     username = os.getenv("UPWORK_USERNAME")
     password = os.getenv("UPWORK_PASSWORD")
     if not username or not password:
