@@ -4,5 +4,6 @@ __pycache__/
 downloaded_files/
 image_products/
 .env
+upwork_state.json
 venv/
 apify-slack/

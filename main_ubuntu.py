@@ -17,7 +17,9 @@ from scrapling.fetchers import StealthySession
 
 count = 0
 TELEGRAM_MESSAGE_LIMIT = 4000
-SESSION_REFRESH_INTERVAL_SECONDS = 6 * 60 * 60
+# SESSION_REFRESH_INTERVAL_SECONDS = 6 * 60 * 60
+SESSION_REFRESH_INTERVAL_SECONDS = 80
+SESSION_STATE_FILE = "upwork_state.json"
 
 
 def telegram_text_length(text):
@@ -374,7 +376,21 @@ def checking_request_vs_proposal(session, url, settings, cache):
         count = count + 1
 
 
-def login(session, username, password):
+def login(session, username, password, state_path=SESSION_STATE_FILE):
+    login_url = "https://www.upwork.com/ab/account-security/login"
+
+    if os.path.isfile(state_path):
+        session.load_state(state_path)
+        page = session.fetch(login_url, solve_cloudflare=True)
+        current_url = page.url
+        if (
+            "upwork.com" in current_url.lower()
+            and "/ab/account-security/login" not in current_url.lower()
+        ):
+            print(f"Restored login state. Redirected to: {current_url}")
+            session.save_state(state_path)
+            return
+
     def enter_credentials(page):
         # try to change timeout in ubuntu to wait_for the cloudFlare is bypassed in managed + embeded mode
         page.locator("#username_username").wait_for(state="visible", timeout=20_000)
@@ -386,9 +402,9 @@ def login(session, username, password):
         page.wait_for_timeout(20_000)
 
     page = session.fetch(
-        "https://www.upwork.com/ab/account-security/login",
+        login_url,
         page_action=enter_credentials,
-        solve_cloudflare= True
+        solve_cloudflare=True,
     )
     current_url = page.url
     if (
@@ -400,6 +416,7 @@ def login(session, username, password):
         raise RuntimeError(
             f"Login did not complete; the browser remained on {current_url}"
         )
+    session.save_state(state_path)
 
 
 if __name__ == "__main__":
@@ -459,6 +476,7 @@ if __name__ == "__main__":
                 while time.monotonic() < session_expires_at:
                     checking_request_vs_proposal(session, url, settings, cache)
 
+                session.save_state(SESSION_STATE_FILE)
                 print("Refreshing StealthySession after 6 hours.")
     except KeyboardInterrupt:
         pass
