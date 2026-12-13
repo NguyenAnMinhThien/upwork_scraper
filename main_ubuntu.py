@@ -19,7 +19,7 @@ count = 0
 TELEGRAM_MESSAGE_LIMIT = 4000
 # SESSION_REFRESH_INTERVAL_SECONDS = 6 * 60 * 60
 SESSION_REFRESH_INTERVAL_SECONDS = 80
-SESSION_STATE_FILE = "upwork_state.json"
+SESSION_STATE_FILE = "./upwork_state.json"
 
 
 def telegram_text_length(text):
