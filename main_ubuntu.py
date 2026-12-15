@@ -4,10 +4,10 @@ import json
 import os
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 # import ctypes
 import dotenv
+# usage: python main_ubuntu;   backup: # file://upwork_detailPage.wacz  # file://upwork_searchJob.wacz
 
 dotenv.load_dotenv(".env")
 SCRAPLING_STATE_DIR = os.path.abspath(
@@ -19,7 +19,7 @@ os.makedirs(SCRAPLING_STATE_DIR, exist_ok=True)
 # import win32gui
 # import play_sound
 from communicate_telegram2 import send_more
-from scrapling.fetchers import StealthySession
+from scrapling.fetchers import AsyncStealthySession
 # from win11toast import toast
 
 count = 0
@@ -143,8 +143,8 @@ def format_job_messages(title, link, description):
 
 # --------------*-------*---------------scraper
 # todo: change the time of waiting between request refresh here
-def refresh_page(session, url):
-    page = session.fetch(
+async def refresh_page(session, url):
+    page = await session.fetch(
         url,
         wait=10_000,
         wait_selector=".job-tile-title",
@@ -186,7 +186,7 @@ def check_ethnic(page, settings):
     hireRateMustLarger = settings.get("hireRateMustLarger", 0.8)
 
     print(
-        f"Will checking the condition: invite_sent < {inviteSentThreshold} and jobs_hired (not job_posted) > {jobsPostedMustLarger} and hire rate must be larger than {hireRateMustLarger}"
+        f"Will checking the condition: invite_sent <= {inviteSentThreshold} and jobs_hired (not job_posted) >= {jobsPostedMustLarger} and hire rate must be >= {hireRateMustLarger}"
     )
     invite_sents = page.css("section.air3-card-section.air3-grid-container")
     post_status_2 = page.css('[data-qa*="client-job-posting-stats"]')
@@ -198,7 +198,7 @@ def check_ethnic(page, settings):
         return False
     invite_sentNumber = int(invite_sent_match.group(1))
     post_status_text = post_status_2[0].get_all_text()
-    jobs_posted_match = re.search(r"(\d+)\s+jobs posted", post_status_text, re.I)
+    jobs_posted_match = re.search(r"(\d+)\s+jobs? posted", post_status_text, re.I)
     hire_rate_match = re.search(
         r"(\d+(?:\.\d+)?)\s*%\s*hire rate", post_status_text, re.I
     )
@@ -212,8 +212,8 @@ def check_ethnic(page, settings):
         f"{invite_sentNumber} | {jobs_posted * rate} | {rate}",
     )
 
-    ethnicIsOk = invite_sentNumber < inviteSentThreshold and (
-        round(jobs_posted * rate) > jobsPostedMustLarger and rate > hireRateMustLarger
+    ethnicIsOk = invite_sentNumber <= inviteSentThreshold and (
+        round(jobs_posted * rate) >= jobsPostedMustLarger and rate >= hireRateMustLarger
     )
     print("-----------\nCheck ethnic pass: ",ethnicIsOk,"\n")
 
@@ -234,7 +234,7 @@ def check_costIsNegotiable(page, settings):
     fixedCost = None
 
     print(
-        f"Will checking the hourlyRate in range around {hourlyRate}$ // or the fixedRate is larger than {fixedThreshold}$ and the amount of this client has spent must larger than {amountMustSpent}"
+        f"Will checking the hourlyRate in range around {hourlyRate}$ // or the fixedRate is larger than {fixedThreshold}$ and the amount of this client has spent must larger than >= {amountMustSpent}"
     )
 
     def parse_compact_currency(text: str):
@@ -278,7 +278,7 @@ def check_costIsNegotiable(page, settings):
         if client_spend_elements:
             amountSpent = parse_compact_currency(client_spend_elements[0].get_all_text())
             clientSpentOverMustSpend = (
-                amountSpent is not None and amountSpent > amountMustSpent
+                amountSpent is not None and amountSpent >= amountMustSpent
             )
             # because this case, the hourlyInRange may not exist dueto someone not mention specificly, if they mention specific then
         costCanNegotiable = (
@@ -303,10 +303,12 @@ def check_costIsNegotiable(page, settings):
         if client_spend_elements:
             amountSpent = parse_compact_currency(client_spend_elements[0].get_all_text())
             clientSpentOverMustSpend = (
-                amountSpent is not None and amountSpent > amountMustSpent
+                amountSpent is not None and amountSpent >= amountMustSpent
             )
         costCanNegotiable = (
-            fixedCost is not None and fixedCost >= 50 and (clientSpentOverMustSpend or amountSpent is None)
+            fixedCost is not None
+            and fixedCost >= fixedThreshold
+            and (clientSpentOverMustSpend or amountSpent is None)
         )
 
     print(f"Cost type: {costType}")
@@ -321,7 +323,7 @@ def check_costIsNegotiable(page, settings):
     return costCanNegotiable
 
 
-def checking_request_vs_proposal(session, url, settings, cache):
+async def checking_request_vs_proposal(session, url, settings, cache):
 
     global count
     # just call above at once, the call the refresh , put these function in a sub_def
@@ -329,7 +331,7 @@ def checking_request_vs_proposal(session, url, settings, cache):
     #         if content exit or not exit, print the notification
     # os.walk, print the extracted data locally, or store it in a list for comparison.
     #     eachtime refresh page, get the newest element from, just capture the first element of that .
-    mydata = refresh_page(session, url)
+    mydata = await refresh_page(session, url)
 
     # heree
     # If the website encounters the Cloudflare, will return empty list, don't doanything and waitfor the next time refresh.
@@ -345,7 +347,7 @@ def checking_request_vs_proposal(session, url, settings, cache):
     if cache == []:
         cache.append(mydata[0])
     elif cache[0] != mydata[0]:
-        detail_page = session.fetch(mydata[2])
+        detail_page = await session.fetch(mydata[2])
 
         cache[0] = mydata[0]
 
@@ -370,11 +372,8 @@ def checking_request_vs_proposal(session, url, settings, cache):
             #         ],
             #     )
             messages = format_job_messages(mydata[0], mydata[2], mydata[1])
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                for message in messages:
-                    executor.submit(
-                        asyncio.run, send_more("5675222390", message)
-                    ).result()
+            for message in messages:
+                await send_more("5675222390", message)
         # pandas.DataFrame(data=mydata).to_csv(
         #     path_or_buf="output.csv", mode="a", index=False
         # )
@@ -383,33 +382,37 @@ def checking_request_vs_proposal(session, url, settings, cache):
         count = count + 1
 
 
-def login(session, username, password, state_path=SESSION_STATE_FILE):
+async def login(session, username, password, state_path=SESSION_STATE_FILE):
     login_url = "https://www.upwork.com/ab/account-security/login"
     state_file_path = os.path.join(SCRAPLING_STATE_DIR, state_path)
 
     if os.path.isfile(state_file_path):
-        session.load_state(state_path)
-        page = session.fetch(login_url, solve_cloudflare=True)
+        await session.load_state(state_path)
+        page = await session.fetch(login_url, solve_cloudflare=True)
         current_url = page.url
         if (
             "upwork.com" in current_url.lower()
             and "/ab/account-security/login" not in current_url.lower()
         ):
             print(f"Restored login state. Redirected to: {current_url}")
-            session.save_state(state_path)
+            await session.save_state(state_path)
             return
 
-    def enter_credentials(page):
+    async def enter_credentials(page):
         # todo: try to change timeout in ubuntu to wait_for the cloudFlare is bypassed in managed + embeded mode
-        page.locator("#username_username").wait_for(state="visible", timeout=20_000)
-        page.locator("#username_username").fill(username)
-        page.locator("#username_password_continue").click()
-        page.locator("#login_password").wait_for(state="visible", timeout=20_000)
-        page.locator("#login_password").fill(password)
-        page.locator("#login_control_continue").click()
-        page.wait_for_timeout(20_000)
+        await page.locator("#username_username").wait_for(
+            state="visible", timeout=20_000
+        )
+        await page.locator("#username_username").fill(username)
+        await page.locator("#username_password_continue").click()
+        await page.locator("#login_password").wait_for(
+            state="visible", timeout=20_000
+        )
+        await page.locator("#login_password").fill(password)
+        await page.locator("#login_control_continue").click()
+        await page.wait_for_timeout(20_000)
 
-    page = session.fetch(
+    page = await session.fetch(
         login_url,
         page_action=enter_credentials,
         solve_cloudflare=True,
@@ -424,7 +427,33 @@ def login(session, username, password, state_path=SESSION_STATE_FILE):
         raise RuntimeError(
             f"Login did not complete; the browser remained on {current_url}"
         )
-    session.save_state(state_path)
+    await session.save_state(state_path)
+
+
+def load_search_settings(path):
+    with open(path, "r", encoding="utf-8") as settings_file:
+        settings = json.load(settings_file)
+
+    if isinstance(settings, dict):
+        settings = [settings]
+    if not isinstance(settings, list) or not settings:
+        raise ValueError("upwork_key.json must contain one or more search settings.")
+
+    for index, setting in enumerate(settings, start=1):
+        if not isinstance(setting, dict):
+            raise ValueError(f"Search setting {index} must be a JSON object.")
+        if not isinstance(setting.get("url"), str) or not setting["url"].strip():
+            raise ValueError(f"Search setting {index} must have a non-empty url.")
+
+    return settings
+
+
+async def monitor_search(session, settings, session_expires_at):
+    cache = []
+    while time.monotonic() < session_expires_at:
+        await checking_request_vs_proposal(
+            session, settings["url"], settings, cache
+        )
 
 
 if __name__ == "__main__":
@@ -448,22 +477,18 @@ if __name__ == "__main__":
     #     "Gecko/20100101 Firefox/132.0"
     # )
 
-    username = os.getenv("UPWORK_USERNAME")
-    password = os.getenv("UPWORK_PASSWORD")
-    if not username or not password:
-        raise RuntimeError("Set UPWORK_USERNAME and UPWORK_PASSWORD in .env")
+    async def main():
+        username = os.getenv("UPWORK_USERNAME")
+        password = os.getenv("UPWORK_PASSWORD")
+        if not username or not password:
+            raise RuntimeError("Set UPWORK_USERNAME and UPWORK_PASSWORD in .env")
 
-    with open("upwork_key.json", "r", encoding="utf-8") as settings_file:
-        settings = json.load(settings_file)
-
-    url = settings.get("url")
-
-    try:
-        cache = []
+        search_settings = load_search_settings("upwork_key.json")
         while True:
-            with StealthySession(
+            async with AsyncStealthySession(
                 headless=False,
                 solve_cloudflare=True,
+                max_pages=len(search_settings),
                 # disable_resources=True,
                 timeout=60_000,
                 # extra_args=[
@@ -475,15 +500,32 @@ if __name__ == "__main__":
                 #     "--renderer-process-limit=1",
                 # ],
             ) as session:
+                await login(session, username, password)
                 session_expires_at = (
                     time.monotonic() + SESSION_REFRESH_INTERVAL_SECONDS
                 )
-                login(session, username, password)
+                # when asyncio.create_task then it already creates 2 tabs here
+                monitors = [
+                    asyncio.create_task(
+                        monitor_search(session, settings, session_expires_at)
+                    )
+                    for settings in search_settings
+                ]
+                try:
+                    await asyncio.gather(*monitors)
+                finally:
+                    for monitor in monitors:
+                        if not monitor.done():
+                            monitor.cancel()
+                    await asyncio.gather(*monitors, return_exceptions=True)
 
-                while time.monotonic() < session_expires_at:
-                    checking_request_vs_proposal(session, url, settings, cache)
+                await session.save_state(SESSION_STATE_FILE)
+                print(
+                    "Refreshing StealthySession after "
+                    f"{SESSION_REFRESH_INTERVAL_SECONDS} seconds."
+                )
 
-                session.save_state(SESSION_STATE_FILE)
-                print("Refreshing StealthySession after 6 hours.")
+    try:
+        asyncio.run(main())
     except KeyboardInterrupt:
         pass
